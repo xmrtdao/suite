@@ -369,6 +369,123 @@ serve(async (req) => {
         result = await executeAutoAssign();
         break;
 
+
+      case 'create_task': {
+        // The insertion path. Mirrors POST /api/suite/tasks on the relay:
+        // same columns, same defaults, same dedupe contract.
+        const title = (data?.title ?? '').toString().trim();
+        if (!title) {
+          throw new Error('create_task requires data.title (non-empty string)');
+        }
+
+        // Normalize stage vocabulary at the door so no new drift enters.
+        // Canonical: DISCUSS -> PLANNING -> EXECUTION -> REVIEW -> COMPLETION.
+        const STAGE_ALIASES: Record<string, string> = {
+          PLAN: 'PLANNING',
+          EXECUTE: 'EXECUTION',
+        };
+        const rawStage = (data?.stage ?? 'PENDING').toString().toUpperCase();
+        const stage = STAGE_ALIASES[rawStage] ?? rawStage;
+
+        // Resolve assignee against app.agents (the FK target; app.tasks is
+        // the TABLE, public.tasks is the view). Accepts full agent ids or
+        // short names. An unresolvable assignee must not 23503 the insert —
+        // park it in metadata and leave the task unassigned.
+        let assignee_agent_id: string | null = null;
+        let assignee_requested: string | null = null;
+        const rawAssignee = (data?.assignee_agent_id ?? '').toString().trim();
+        if (rawAssignee) {
+          assignee_requested = rawAssignee;
+          const { data: agentRow } = await supabase
+            .from('agents')
+            .select('id')
+            .or(`id.ilike.${rawAssignee},name.ilike.${rawAssignee}`)
+            .limit(1)
+            .maybeSingle();
+          assignee_agent_id = agentRow?.id ?? null;
+        }
+
+        // tasks_one_open_per_title dedupe. The local REST layer returns
+        // errors as { success:false, error:"..." } — no .code/.message —
+        // so a 23505 catch can't fire. Check for an existing OPEN task with
+        // this title FIRST (case-insensitive, like the index), and again as
+        // a fallback if the insert still fails. A duplicate is a refusal,
+        // not a fault: return the existing row (relay behaviour).
+        const CLOSED_STATUSES = new Set(['DONE', 'CANCELLED', 'COMPLETED']);
+        const findExistingOpen = async () => {
+          const { data: candidates } = await supabase
+            .from('tasks')
+            .select('*')
+            .ilike('title', title)
+            .limit(5);
+          const rows = Array.isArray(candidates) ? candidates : (candidates ? [candidates] : []);
+          return rows
+            .filter((r: any) => !CLOSED_STATUSES.has((r.status || '').toString().toUpperCase()))
+            .sort((a: any, b: any) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))[0] || null;
+        };
+
+        const preExisting = await findExistingOpen();
+        if (preExisting) {
+          result = {
+            success: true,
+            action: 'create_task',
+            task: preExisting,
+            conflict_resolved: true,
+            constraint: 'tasks_one_open_per_title',
+          };
+          break;
+        }
+
+        const insertRow = {
+          // app.tasks.id has no DB default — the relay mints gen_random_uuid()
+          // in raw SQL; the function runtime must mint its own.
+          id: crypto.randomUUID(),
+          title,
+          description: data?.description ?? null,
+          stage,
+          status: (data?.status ?? 'PENDING').toString().toUpperCase(),
+          priority: Number.isFinite(data?.priority) ? data.priority : 0,
+          category: data?.category ?? null,
+          assignee_agent_id,
+          blocking_reason: data?.blocking_reason ?? null,
+          auto_advance_threshold_hours: data?.auto_advance_threshold_hours ?? null,
+          progress_percentage: Number.isFinite(data?.progress_percentage) ? data.progress_percentage : 0,
+          organization_id: data?.organization_id ?? null,
+          created_by_user_id: data?.created_by_user_id ?? null,
+          metadata: {
+            ...(data?.metadata ?? {}),
+            originated_by: 'task-orchestrator:create_task',
+            ...(assignee_requested && !assignee_agent_id
+              ? { assignee_requested, assignee_resolution: 'unresolved' }
+              : {}),
+          },
+        };
+
+        const { data: created, error: insertError } = await supabase
+          .from('tasks')
+          .insert(insertRow)
+          .select();
+
+        if (insertError) {
+          const raceExisting = await findExistingOpen();
+          if (raceExisting) {
+            result = {
+              success: true,
+              action: 'create_task',
+              task: raceExisting,
+              conflict_resolved: true,
+              constraint: 'tasks_one_open_per_title',
+            };
+            break;
+          }
+          throw new Error(`create_task insert failed: ${insertError.message || JSON.stringify(insertError)}`);
+        }
+
+        const createdRow = Array.isArray(created) ? created[0] : created;
+        result = { success: true, action: 'create_task', task: createdRow };
+        break;
+      }
+
       case 'rebalance_workload':
         // Rebalance tasks among agents
         const { data: allAgents } = await supabase
