@@ -497,11 +497,23 @@ const ChatMessage = React.memo(({ message }: { message: UnifiedMessage }) => {
                   </span>
                 )}
               </span>
-              {message.sender === 'assistant' && message.providerUsed && (
-                <span className="text-[10px] text-muted-foreground/70 font-medium">
-                  via {message.providerUsed}
-                </span>
-              )}
+              {message.sender === 'assistant' && message.providerUsed && (() => {
+                const key = String(message.providerUsed).split(/[\s(]/)[0].trim();
+                const profile = EXECUTIVE_PROFILES[key as keyof typeof EXECUTIVE_PROFILES];
+                if (profile) {
+                  return (
+                    <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground/80 font-medium">
+                      <span className="text-sm leading-none">{profile.icon}</span>
+                      <span>{profile.shortName || profile.name}</span>
+                    </span>
+                  );
+                }
+                return (
+                  <span className="text-[10px] text-muted-foreground/70 font-medium">
+                    via {message.providerUsed}
+                  </span>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -2519,21 +2531,10 @@ const [historyChecked, setHistoryChecked] = useState(false);
               ) : (
                 <>
                   <h3 className="font-medium text-foreground text-sm sm:text-base truncate">Suite Assistant</h3>
-                  <p className="text-[11px] text-muted-foreground truncate">Enterprise AI</p>
+                  <p className="text-[11px] text-muted-foreground truncate">XMRT Nexus Integrated</p>
                 </>
               )}
             </div>
-          </div>
-
-          {/* Unified Input Mode */}
-          <div className="flex bg-muted/30 rounded-lg p-1 gap-1">
-            <Button
-              variant="secondary"
-              size="sm"
-              className="h-6 px-2 text-[10px] sm:text-xs pointer-events-none"
-            >
-              Unified
-            </Button>
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
@@ -2548,7 +2549,7 @@ const [historyChecked, setHistoryChecked] = useState(false);
                     className="text-xs h-7 px-1.5 sm:px-2 flex-shrink-0"
                   >
                     <Users className="h-3 w-3 sm:mr-1" />
-                    <span className="hidden sm:inline">{councilMode ? 'Council' : 'Eliza'}</span>
+                    <span className="hidden sm:inline">{councilMode ? 'Council Swarm' : 'Single Agent'}</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="max-w-xs">

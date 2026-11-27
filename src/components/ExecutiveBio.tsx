@@ -2,6 +2,26 @@
 // Source: https://paragraph.com/@xmrt/meet-the-visionaries-introducing-the-xmrt-dao-executive-leadership-team-2
 
 export const EXECUTIVE_PROFILES = {
+  'ai-chat': {
+    name: 'Eliza',
+    shortName: 'Eliza',
+    title: 'General Intelligence Agent',
+    fullTitle: 'Eliza — General Intelligence Agent',
+    abbreviation: 'Eliza',
+    icon: '🤖',
+    color: 'primary',
+    colorClass: 'executive-eliza',
+    photo: `${import.meta.env.BASE_URL}executives/eliza.png`,
+    nationality: 'XMRT-DAO',
+    model: 'Eliza Cascade',
+    specialty: 'General Intelligence & Fleet Orchestration',
+    strengths: ['Fleet coordination', 'Task routing', 'Memory & knowledge', 'Tool orchestration'],
+    bestFor: ['General questions', 'Fleet status', 'Task management', 'Cross-agent coordination'],
+    responseTime: '~1.0s',
+    bio: 'Eliza is the General Intelligence Agent for XMRT-DAO, coordinating the fleet, routing tasks, and managing shared memory and knowledge.',
+    taskCategories: ['general', 'coordination', 'memory', 'knowledge'],
+  },
+
   'vercel-ai-chat': {
     name: 'Dr. Anya Sharma',
     shortName: 'Anya',
