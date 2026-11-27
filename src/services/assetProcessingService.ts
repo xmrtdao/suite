@@ -90,23 +90,29 @@ class AssetProcessingService {
 
   private async analyzeAsset(file: File): Promise<{ tags: string[]; projectRepo?: string }> {
     // Use relay tool to call AI analysis via available services
-    // This could use vision models for image tagging, etc.
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('filename', file.name);
-
+    // Send raw file body like DocDropzone does
     const response = await fetch('/api/relay-tool/analyze-asset', {
       method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') },
-      body: formData,
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
+        'X-File-Name': encodeURIComponent(file.name),
+        'Authorization': 'Bearer ' + localStorage.getItem('token'),
+      },
+      body: file,
     });
 
     if (!response.ok) {
       // Fallback: simple tagging based on filename
-      return {
-        tags: [file.name.split('.')[0], file.type.split('/')[0] || 'file'],
-        projectRepo: 'default-repo',
-      };
+      const nameLower = file.name.toLowerCase();
+      const tags = [];
+      if (nameLower.includes('pfp') || nameLower.includes('photo') || nameLower.includes('booth')) tags.push('pfp', 'photo-booth');
+      if (nameLower.includes('poster') || nameLower.includes('print')) tags.push('print', 'poster');
+      if (nameLower.includes('social') || nameLower.includes('clip')) tags.push('social', 'clip');
+      if (file.type.startsWith('image/')) tags.push('image');
+      if (file.type.startsWith('video/')) tags.push('video');
+      if (file.type.includes('pdf')) tags.push('document');
+      if (tags.length === 0) tags.push('asset', 'uncategorized');
+      return { tags, projectRepo: 'default-repo' };
     }
 
     const result = await response.json();
@@ -139,7 +145,8 @@ class AssetProcessingService {
     const templates: Template[] = [];
 
     // Check if this is a photo booth project (pfp)
-    if (group.aiTags.some(t => t.toLowerCase().includes('pfp') || t.toLowerCase().includes('photo booth'))) {
+    const groupTags = group.assets.flatMap(a => a.aiTags || []);
+    if (groupTags.some(t => t.toLowerCase().includes('pfp') || t.toLowerCase().includes('photo booth'))) {
       templates.push({
         id: `pfp-one-pager-${group.projectRepo}`,
         name: 'Photo Booth One-Pager',
