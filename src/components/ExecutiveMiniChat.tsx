@@ -241,7 +241,9 @@ export const ExecutiveMiniChat = ({ executive, className = '' }: ExecutiveMiniCh
 
       const responseText = typeof result === 'string'
         ? result
-        : (result as any)?.deliberation?.synthesis || 'Response received.';
+        : (result as any)?.text
+          || (result as any)?.deliberation?.synthesis
+          || 'Response received.';
 
       const assistantMessage: Message = {
         id: crypto.randomUUID(),
