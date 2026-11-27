@@ -23,6 +23,7 @@ import { AttachmentPreview, type AttachmentFile } from './AttachmentPreview';
 import { QuickResponseButtons } from './QuickResponseButtons';
 import { ExecutiveCouncilChat } from './ExecutiveCouncilChat';
 import { ImageResponsePreview, extractImagesFromResponse, isLargeResponse, sanitizeLargeResponse } from './ImageResponsePreview';
+import TemplateGallery from '@/components/AssetDropzone/TemplateGallery';
 import { GovernanceStatusBadge } from './GovernanceStatusBadge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import { enhancedTTS } from '@/services/enhancedTTSService';
@@ -2484,7 +2485,9 @@ const [historyChecked, setHistoryChecked] = useState(false);
 
   return (
     <div className="relative overflow-visible">
-      <ProcessingStickyNotes notes={processingNotes} />
+      <div className="pointer-events-auto fixed right-2 top-24 z-40 sm:absolute sm:right-6 sm:top-36 sm:z-30 w-[280px] max-h-[400px] overflow-y-auto">
+        <TemplateGallery />
+      </div>
       <Card className={`bg-card border-border/60 flex flex-col h-[500px] sm:h-[600px] ${className}`}>
       {/* Voice Intelligence Toggle */}
       {/* Voice Intelligence Toggle Removed */}
