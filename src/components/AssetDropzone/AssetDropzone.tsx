@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { X, Download, Image, Video, FileText } from 'lucide-react';
+import { X, Download, Image, Video, FileText, Upload, CheckCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -25,17 +25,7 @@ const AssetDropzone: React.FC<AssetDropzoneProps> = ({
 }) => {
   const [assetFiles, setAssetFiles] = useState<AssetFile[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
-
-  const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    const newFiles: AssetFile[] = acceptedFiles.map(file => ({
-      id: crypto.randomUUID(),
-      file,
-      previewUrl: URL.createObjectURL(file),
-      status: 'idle',
-    }));
-    setAssetFiles(prev => [...prev, ...newFiles]);
-    if (onAssetsProcessed) onAssetsProcessed([...prev, ...newFiles]);
-  }, []);
+  const [dropStatus, setDropStatus] = useState<'idle' | 'dragging' | 'processing' | 'success' | 'error'>('idle');
 
   const processFile = async (file: AssetFile) => {
     setAssetFiles(prev => prev.map(f => f.id === file.id ? { ...f, status: 'processing' } : f));
@@ -72,13 +62,44 @@ const AssetDropzone: React.FC<AssetDropzoneProps> = ({
   const processAll = async () => {
     if (isProcessing) return;
     setIsProcessing(true);
+    setDropStatus('processing');
     const pendingFiles = assetFiles.filter(f => f.status === 'idle');
     await Promise.all(pendingFiles.map(processFile));
     setIsProcessing(false);
+    setDropStatus('success');
+    setTimeout(() => setDropStatus('idle'), 3000);
+    if (onAssetsProcessed) {
+      onAssetsProcessed(assetFiles.filter(f => f.status === 'success'));
+    }
   };
 
   const removeFile = (id: string) => {
     setAssetFiles(prev => prev.filter(f => f.id !== id));
+  };
+
+  const onDrop = useCallback(async (acceptedFiles: File[]) => {
+    if (acceptedFiles.length === 0) return;
+    const newFiles: AssetFile[] = acceptedFiles.map(file => ({
+      id: crypto.randomUUID(),
+      file,
+      previewUrl: URL.createObjectURL(file),
+      status: 'idle',
+    }));
+    setAssetFiles(prev => [...prev, ...newFiles]);
+    setDropStatus('success');
+    setTimeout(() => setDropStatus('idle'), 2000);
+  }, []);
+
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
+    accept,
+    multiple: true,
+    maxFiles,
+    onDrop,
+    noClick: true,
+  });
+
+  const handleBrowseClick = () => {
+    open();
   };
 
   const getIconForType = (type: string) => {
@@ -97,69 +118,104 @@ const AssetDropzone: React.FC<AssetDropzoneProps> = ({
         </Button>
       </div>
       
-      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer transition-all duration-300" {...getRootProps()}>
-        <div className="flex flex-col items-center justify-center h-[300px] w-[300px] border-2 border-dashed border-gray-300 rounded-lg cursor-pointer transition-all duration-300" {...getInputProps()}>
-          <div className="flex flex-col items-center justify-center h-full w-full border-2 border-dashed border-gray-300 rounded-lg p-6 text-gray-500" {...getInputProps()}>
-            <div className="text-center mb-4">
-              <p className="text-lg">Drag and drop files here, or click to browse</p>
-              <input type="file" className="hidden" {...getInputProps()} />
-            </div>
-            
-            {isDragActive && (
-              <div className="bg-gray-50 p-4 rounded-lg text-center text-sm text-gray-600">
-                <p>Drop files here</p>
-              </div>
-            )}
-            
-            {isDropAccepted && (
-              <div className="flex items-center justify-center mb-4">
-                <div className="flex-1">
-                  <p className="text-sm text-gray-600">Drop files here or click to browse</p>
-                </div>
-                <div className="flex-1 text-center">
-                  <Button variant="outline" size="sm" disabled={isProcessing} onClick={() => handleFileChange(assetFiles.map(f => f.file))}>
-                    Add Files
-                  </Button>
-                </div>
-              </div>
-            )}
-            
-            {assetFiles.length > 0 && (
-              <div className="mt-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
-                  {assetFiles.map((file, index) => (
-                    <div key={file.id} className="flex items-start justify-between p-3 bg-gray-50 rounded-lg border border-gray-200 h-full">
-                      <div className="flex items-start w-32">
-                        <div className={`w-12 h-12 rounded-lg overflow-hidden ${file.status === 'success' ? 'bg-green-100' : file.status === 'error' ? 'bg-red-100' : 'bg-gray-100'}`}>
-                          {file.status === 'processing' && (
-                            <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-300 border-t-2 border-r-2 border-gray-300"></div>
-                          )}
-                          {file.status === 'success' && (
-                            <div className="h-8 w-8 border-2 border-green-300 border-t-2 border-r-2 border-gray-300"></div>
-                          )}
-                          {file.status === 'error' && (
-                            <div className="h-8 w-8 border-2 border-red-300 border-t-2 border-r-2 border-gray-300"></div>
-                          )}
-                        </div>
-                        <img src={file.previewUrl} alt={file.file.name} className="h-full w-full object-cover rounded-lg" style={{ objectFit: 'cover' }} />
-                      </div>
-                      <div className="flex items-center gap-2 mt-2">
-                        <div className="flex-1 min-w-60">
-                          <p className="text-sm text-gray-700 truncate">{file.file.name}</p>
-                          <p className="text-xs text-gray-500 mt-1 text-center">{file.status}</p>
-                        </div>
-                        <button onClick={() => removeFile(file.id)} className="text-red-500 hover:text-red-700 ml-1">
-                          <X className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+      <div 
+        className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-all duration-200 ${
+          isDragActive ? 'border-blue-500 bg-blue-50' :
+          dropStatus === 'success' ? 'border-green-500 bg-green-50' :
+          dropStatus === 'error' ? 'border-red-500 bg-red-50' :
+          'border-gray-300 hover:border-gray-400'
+        }`}
+        {...getRootProps()}
+      >
+        <input {...getInputProps()} />
+        
+        <div className="flex flex-col items-center justify-center h-[300px] w-full gap-4">
+          <div className={`w-16 h-16 rounded-lg flex items-center justify-center border-2 border-dashed transition-colors ${
+            isDragActive ? 'border-blue-500 bg-blue-100' :
+            dropStatus === 'success' ? 'border-green-500 bg-green-100' :
+            dropStatus === 'error' ? 'border-red-500 bg-red-100' :
+            'border-gray-400 bg-gray-100'
+          }`}>
+            {isProcessing ? (
+              <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-300 border-t-2 border-r-2 border-gray-300"></div>
+            ) : dropStatus === 'success' ? (
+              <CheckCircle className="w-8 h-8 text-green-600" />
+            ) : dropStatus === 'error' ? (
+              <AlertCircle className="w-8 h-8 text-red-600" />
+            ) : (
+              <Upload className="w-8 h-8 text-gray-400" />
             )}
           </div>
+          
+          <div className="text-center">
+            <p className="text-lg font-medium text-gray-700">
+              {isDragActive ? 'Drop files here' :
+               isProcessing ? 'Processing...' :
+               dropStatus === 'success' ? 'Files added!' :
+               'Drag and drop files here'}
+            </p>
+            <p className="text-sm text-gray-500 mt-1">
+              {isDragActive ? 'Release to upload' : 'or click to browse'}
+            </p>
+          </div>
+          
+          {!isDragActive && !isProcessing && (
+            <Button variant="outline" size="sm" onClick={handleBrowseClick}>
+              <Upload className="w-4 h-4 mr-2" /> Browse Files
+            </Button>
+          )}
         </div>
+
+        {isDragActive && (
+          <div className="absolute inset-0 bg-blue-900/20 backdrop-blur-sm flex items-center justify-center z-20 border border-blue-500/30 rounded-lg pointer-events-none">
+            <div className="text-center text-white">
+              <p className="text-lg font-medium">Drop files here</p>
+              <p className="text-sm text-blue-100 mt-1">Release to upload</p>
+            </div>
+          </div>
+        )}
       </div>
+
+      {assetFiles.length > 0 && (
+        <div className="mt-4">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-medium text-gray-700">{assetFiles.length} file{assetFiles.length > 1 ? 's' : ''} added</p>
+            <Button variant="ghost" size="sm" onClick={() => setAssetFiles([])} className="text-xs text-red-500">
+              Clear all
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {assetFiles.map((file) => (
+              <div key={file.id} className="relative group bg-gray-50 rounded-lg border border-gray-200 p-2">
+                <button
+                  onClick={() => removeFile(file.id)}
+                  className="absolute -top-1.5 -right-1.5 bg-red-600 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+                <div className="flex items-center gap-2">
+                  <div className={`w-8 h-8 rounded flex items-center justify-center ${
+                    file.status === 'success' ? 'bg-green-100' :
+                    file.status === 'error' ? 'bg-red-100' :
+                    file.status === 'processing' ? 'bg-blue-100' :
+                    'bg-gray-100'
+                  }`}>
+                    {file.status === 'processing' ? (
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-blue-300 border-t-2 border-r-2 border-gray-300"></div>
+                    ) : (
+                      getIconForType(file.file.type)
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-gray-700 truncate">{file.file.name}</p>
+                    <p className="text-[10px] text-gray-500">{file.status}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

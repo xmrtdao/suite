@@ -1,9 +1,8 @@
 import React, { useState, useCallback } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { X, Download, Image, Video, FileText, Palette, PaletteIcon, Film, Layers, Bot, Globe, Cloud } from 'lucide-react';
+import { X, Download, Image, Video, FileText, Palette, Film, Layers, Bot, Globe, Cloud, Upload, CheckCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { assetProcessingService, type AssetGroup, type Template, type ProcessedAsset } from '@/services/assetProcessingService';
 
@@ -20,13 +19,9 @@ interface DesignerSpecs {
 }
 
 const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) => {
-  const [dropzoneOpen, setDropzoneOpen] = useState(false);
   const [groups, setGroups] = useState<AssetGroup[]>(assetProcessingService.getGroups());
-
   const [selectedRepo, setSelectedRepo] = useState<string | null>(null);
-
   const [activeTemplate, setActiveTemplate] = useState<Template | null>(null);
-
   const [designerSpecs, setDesignerSpecs] = useState<DesignerSpecs>({
     width: 2480,
     height: 3508,
@@ -34,25 +29,50 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
     colorSpace: 'CMYK',
     bleed: 0.125,
   });
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [dropStatus, setDropStatus] = useState<'idle' | 'dragging' | 'processing' | 'success' | 'error'>('idle');
+  const [processedCount, setProcessedCount] = useState(0);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    const processPromises = acceptedFiles.map(file => assetProcessingService.processAsset(file));
-    const processedAssets = await Promise.all(processPromises);
-    setGroups(assetProcessingService.getGroups());
-    processedAssets.forEach(asset => {
-      if (onAssetGenerated) onAssetGenerated(asset);
-    });
-  }, []);
+    if (acceptedFiles.length === 0) return;
+    setIsProcessing(true);
+    setDropStatus('processing');
+    setProcessedCount(0);
+    
+    try {
+      const processPromises = acceptedFiles.map(async (file, index) => {
+        const result = await assetProcessingService.processAsset(file);
+        setProcessedCount(prev => prev + 1);
+        if (onAssetGenerated) onAssetGenerated(result);
+        return result;
+      });
+      await Promise.all(processPromises);
+      setGroups(assetProcessingService.getGroups());
+      setDropStatus('success');
+      setTimeout(() => setDropStatus('idle'), 3000);
+    } catch (error) {
+      console.error('Asset processing failed:', error);
+      setDropStatus('error');
+      setTimeout(() => setDropStatus('idle'), 3000);
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [onAssetGenerated]);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     accept: ['image/*', 'application/pdf', 'video/*', 'application/json', 'application/zip'],
     multiple: true,
     onDrop,
+    noClick: true, // We'll handle clicks manually
   });
 
-  const handleGenerate = async (template: Template) => {
+  const handleGenerate = (template: Template) => {
     setActiveTemplate(template);
     setDesignerSpecs(template.designerSpecs);
+  };
+
+  const handleBrowseClick = () => {
+    open();
   };
 
   return (
@@ -69,26 +89,59 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
           <CardTitle className="text-xs font-medium flex items-center gap-2">
             <Cloud className="w-4 h-4 text-amber-500" /> Magic Asset Dropzone
           </CardTitle>
-          <Button size="sm" onClick={() => setDropzoneOpen(true)} className="ml-2">
-            Browse
+          <Button size="sm" onClick={handleBrowseClick} className="ml-2" disabled={isProcessing}>
+            {isProcessing ? 'Processing...' : 'Browse'}
           </Button>
         </div>
 
-        <div className="border-2 border-dashed border-amber-200/50 rounded-lg p-8 text-center cursor-pointer hover:border-amber-300/60 transition-colors" {...getRootProps()}>
-          <div className="flex flex-col items-center justify-center gap-4 p-4 bg-amber-50/30 rounded-lg" {...getInputProps()}>
-            <div className="flex flex-col items-center justify-center gap-2">
-              <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-amber-100 border-2 border-dashed border-amber-400">
-                <Cloud className="w-6 h-6 text-amber-500" />
-              </div>
-              <p className="text-sm font-medium text-amber-900">Drop media assets here</p>
-              <p className="text-xs text-amber-600/70">AI will group by project repo, generate templates & print-ready outputs</p>
+        <div 
+          className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-all duration-200 ${
+            isDragActive ? 'border-blue-500 bg-blue-50' : 
+            dropStatus === 'success' ? 'border-green-500 bg-green-50' :
+            dropStatus === 'error' ? 'border-red-500 bg-red-50' :
+            'border-amber-200/50 hover:border-amber-300/60'
+          }`}
+          {...getRootProps()}
+        >
+          <input {...getInputProps()} />
+          
+          <div className="flex flex-col items-center justify-center gap-4 p-4">
+            <div className={`w-16 h-16 rounded-lg flex items-center justify-center border-2 border-dashed transition-colors ${
+              isDragActive ? 'border-blue-500 bg-blue-100' :
+              dropStatus === 'success' ? 'border-green-500 bg-green-100' :
+              dropStatus === 'error' ? 'border-red-500 bg-red-100' :
+              'border-amber-400 bg-amber-100'
+            }`}>
+              {isProcessing ? (
+                <div className="animate-spin rounded-full h-8 w-8 border-2 border-amber-300 border-t-2 border-r-2 border-amber-600"></div>
+              ) : dropStatus === 'success' ? (
+                <CheckCircle className="w-8 h-8 text-green-600" />
+              ) : dropStatus === 'error' ? (
+                <AlertCircle className="w-8 h-8 text-red-600" />
+              ) : (
+                <Cloud className="w-8 h-8 text-amber-500" />
+              )}
             </div>
             
-            <Button variant="outline" size="sm" onClick={() => setDropzoneOpen(true)}>
-              Click to browse files
-            </Button>
+            <div className="text-center">
+              <p className="text-sm font-medium text-amber-900">
+                {isDragActive ? 'Drop files here' : 
+                 isProcessing ? `Processing ${processedCount} files...` :
+                 dropStatus === 'success' ? 'Assets processed successfully!' :
+                 dropStatus === 'error' ? 'Processing failed' :
+                 'Drop media assets here'}
+              </p>
+              <p className="text-xs text-amber-600/70 mt-1">
+                {isDragActive ? 'Release to upload' :
+                 'AI will group by project repo, generate templates & print-ready outputs'}
+              </p>
+            </div>
             
-            <input type="file" className="hidden" {...getInputProps()} />
+            {!isDragActive && !isProcessing && (
+              <Button variant="outline" size="sm" onClick={handleBrowseClick} className="mt-2">
+                <Upload className="w-4 h-4 mr-2" /> Click to browse files
+              </Button>
+            )}
           </div>
 
           {isDragActive && (
@@ -162,7 +215,7 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
           <CardHeader className="border-b border-border/60 py-3 px-4 flex-none bg-amber-50/50">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="text-xs font-medium flex items-center gap-2">
-                <PaletteIcon className="w-4 h-4 text-amber-500" /> Template Preview
+                <Palette className="w-4 h-4 text-amber-500" /> Template Preview
               </CardTitle>
               <Button variant="outline" size="sm" onClick={() => setActiveTemplate(null)}>
                 Close
@@ -252,7 +305,7 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ template, projectRepo, onSe
         <h3 className="text-sm font-medium text-amber-900 leading-tight">{template.name}</h3>
         <p className="text-[10px] text-muted-foreground line-clamp-2">{template.aiTags.join(', ')}</p>
         
-        <div className="grid grid-cols-2 gap-1 mt-2">
+        <div className="grid grid-cols-2 gap-2 mt-2">
           <div className="p-1 bg-amber-50 rounded">
             <p className="text-[10px] text-amber-700 font-medium">{template.designerSpecs.width}</p>
           </div>
