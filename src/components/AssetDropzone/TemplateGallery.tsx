@@ -1,5 +1,4 @@
-import React, { useState, useCallback } from 'react';
-import { useDropzone } from 'react-dropzone';
+import React, { useState, useCallback, useRef } from 'react';
 import { X, Download, Image, Video, FileText, Palette, Film, Layers, Bot, Globe, Cloud, Upload, CheckCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,19 +31,16 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
   const [isProcessing, setIsProcessing] = useState(false);
   const [dropStatus, setDropStatus] = useState<'idle' | 'dragging' | 'processing' | 'success' | 'error'>('idle');
   const [processedCount, setProcessedCount] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    console.log('[TemplateGallery] onDrop called with', acceptedFiles.length, 'files');
-    if (acceptedFiles.length === 0) {
-      console.log('[TemplateGallery] No files accepted');
-      return;
-    }
+  const processFiles = useCallback(async (files: File[]) => {
+    if (files.length === 0) return;
     setIsProcessing(true);
     setDropStatus('processing');
     setProcessedCount(0);
     
     try {
-      const processPromises = acceptedFiles.map(async (file, index) => {
+      const processPromises = files.map(async (file) => {
         const result = await assetProcessingService.processAsset(file);
         setProcessedCount(prev => prev + 1);
         if (onAssetGenerated) onAssetGenerated(result);
@@ -63,20 +59,47 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
     }
   }, [onAssetGenerated]);
 
-  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
-    accept: ['image/*', 'application/pdf', 'video/*', 'application/json', 'application/zip'],
-    multiple: true,
-    onDrop,
-    noClick: true, // We'll handle clicks manually
-  });
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDropStatus('dragging');
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDropStatus('idle');
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDropStatus('idle');
+    
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length > 0) {
+      processFiles(files);
+    }
+  }, [processFiles]);
+
+  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) {
+      processFiles(files);
+    }
+    // Reset input so same file can be selected again
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }, [processFiles]);
+
+  const handleBrowseClick = () => {
+    fileInputRef.current?.click();
+  };
 
   const handleGenerate = (template: Template) => {
     setActiveTemplate(template);
     setDesignerSpecs(template.designerSpecs);
-  };
-
-  const handleBrowseClick = () => {
-    open();
   };
 
   return (
@@ -100,18 +123,30 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
 
         <div 
           className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-all duration-200 ${
-            isDragActive ? 'border-blue-500 bg-blue-50' : 
+            dropStatus === 'dragging' ? 'border-blue-500 bg-blue-50' : 
+            dropStatus === 'processing' ? 'border-amber-500 bg-amber-50' :
             dropStatus === 'success' ? 'border-green-500 bg-green-50' :
             dropStatus === 'error' ? 'border-red-500 bg-red-50' :
             'border-amber-200/50 hover:border-amber-300/60'
           }`}
-          {...getRootProps()}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          onClick={handleBrowseClick}
         >
-          <input {...getInputProps()} />
+          <input 
+            ref={fileInputRef}
+            type="file" 
+            className="hidden" 
+            multiple
+            accept="image/*,application/pdf,video/*,application/json,application/zip"
+            onChange={handleFileSelect}
+          />
           
           <div className="flex flex-col items-center justify-center gap-4 p-4">
             <div className={`w-16 h-16 rounded-lg flex items-center justify-center border-2 border-dashed transition-colors ${
-              isDragActive ? 'border-blue-500 bg-blue-100' :
+              dropStatus === 'dragging' ? 'border-blue-500 bg-blue-100' :
+              dropStatus === 'processing' ? 'border-amber-500 bg-amber-100' :
               dropStatus === 'success' ? 'border-green-500 bg-green-100' :
               dropStatus === 'error' ? 'border-red-500 bg-red-100' :
               'border-amber-400 bg-amber-100'
@@ -129,26 +164,26 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
             
             <div className="text-center">
               <p className="text-sm font-medium text-amber-900">
-                {isDragActive ? 'Drop files here' : 
+                {dropStatus === 'dragging' ? 'Drop files here' :
                  isProcessing ? `Processing ${processedCount} files...` :
                  dropStatus === 'success' ? 'Assets processed successfully!' :
                  dropStatus === 'error' ? 'Processing failed' :
                  'Drop media assets here'}
               </p>
               <p className="text-xs text-amber-600/70 mt-1">
-                {isDragActive ? 'Release to upload' :
+                {dropStatus === 'dragging' ? 'Release to upload' :
                  'AI will group by project repo, generate templates & print-ready outputs'}
               </p>
             </div>
             
-            {!isDragActive && !isProcessing && (
+            {!isProcessing && dropStatus !== 'dragging' && (
               <Button variant="outline" size="sm" onClick={handleBrowseClick} className="mt-2">
                 <Upload className="w-4 h-4 mr-2" /> Click to browse files
               </Button>
             )}
           </div>
 
-          {isDragActive && (
+          {dropStatus === 'dragging' && (
             <div className="absolute inset-0 bg-amber-900/20 backdrop-blur-sm flex items-center justify-center z-20 border border-amber-500/30 rounded-lg pointer-events-none">
               <div className="text-center text-white">
                 <p className="text-lg font-medium">Drop files here</p>
