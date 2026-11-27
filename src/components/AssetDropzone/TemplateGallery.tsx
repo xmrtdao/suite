@@ -34,7 +34,11 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
   const [processedCount, setProcessedCount] = useState(0);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length === 0) return;
+    console.log('[TemplateGallery] onDrop called with', acceptedFiles.length, 'files');
+    if (acceptedFiles.length === 0) {
+      console.log('[TemplateGallery] No files accepted');
+      return;
+    }
     setIsProcessing(true);
     setDropStatus('processing');
     setProcessedCount(0);
@@ -51,7 +55,7 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
       setDropStatus('success');
       setTimeout(() => setDropStatus('idle'), 3000);
     } catch (error) {
-      console.error('Asset processing failed:', error);
+      console.error('[TemplateGallery] Asset processing failed:', error);
       setDropStatus('error');
       setTimeout(() => setDropStatus('idle'), 3000);
     } finally {
