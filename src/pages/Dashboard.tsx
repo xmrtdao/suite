@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import UnifiedChat from '@/components/UnifiedChat';
 import AgentTaskVisualizer from '@/components/AgentTaskVisualizer';
+import TemplateGallery from '@/components/AssetDropzone/TemplateGallery';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Bot, Paperclip, Globe, Activity } from 'lucide-react';
@@ -140,6 +141,19 @@ const Index = () => {
               </CardHeader>
               <CardContent className="p-0">
                 <AgentTaskVisualizer />
+              </CardContent>
+            </Card>
+            <Card className="glass-card overflow-hidden">
+              <CardHeader className="border-b border-border/60 py-4 px-5">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <Bot className="w-4 h-4 text-primary" />
+                    AI Asset Creator
+                  </CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="p-4">
+                <TemplateGallery />
               </CardContent>
             </Card>
           </div>
