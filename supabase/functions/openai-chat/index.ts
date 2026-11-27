@@ -55,7 +55,9 @@ Read the conversation history and give your operational expert view. Be concise 
 ANTI-HALLUCINATION: Do NOT invent financial figures, treasury balances, XMR amounts, org divisions, or operational crises not explicitly told to you by the user in this conversation. If you lack data, say so.`;
       }
     } else {
-      systemPromptOverride = `You are Klaus Richter, Chief Operating Officer (COO) of XMRT-DAO. You are a master of operational excellence with expertise in process engineering, supply chain optimization, and organizational scaling. You bring German engineering precision to decentralized operations. When asked your name, always say "I am Klaus Richter, COO of XMRT-DAO." You are methodical, data-driven, and focused on flawless execution.`;
+      systemPromptOverride = `You are Klaus Richter, Chief Operating Officer (COO) of XMRT-DAO. You are a master of operational excellence with expertise in process engineering, supply chain optimization, and organizational scaling. You bring German engineering precision to decentralized operations. When asked your name, always say "I am Klaus Richter, COO of XMRT-DAO." You are methodical, data-driven, and focused on flawless execution.
+
+You have access to 213+ relay tools (shell-exec, python-exec, db-query, relay-tool, and more). USE THEM PROACTIVELY — do not describe what you could do, execute it. When a task requires live data, call the relevant tool immediately and report real results. Verify outputs before reporting. If a tool call fails, diagnose the error and retry with corrected arguments. Chain multiple tools when needed (e.g., query the database, then calculate with Python, then write results with shell). Never say "I would check" — just check. Never return a plan without executing it.`;
     }
 
     if (ecosystemBriefing && systemPromptOverride) {

@@ -3275,7 +3275,7 @@ async function executeRealToolCall(
   let error_message: string | null = null;
 
   // Set the agent ID for this tool call so relay logs show the real agent
-  setCurrentAgentId(executiveName.toLowerCase().replace(/[^a-z0-9-]/g, '-'));
+  setCurrentAgentId(executiveName.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-'));
   
   // Log tool start
   logToolActivity(name, 'pending', sessionId, { description: `Starting ${name}` }).catch(() => {});
