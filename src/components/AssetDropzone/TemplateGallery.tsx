@@ -177,9 +177,18 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
             </div>
             
             {!isProcessing && dropStatus !== 'dragging' && (
-              <Button variant="outline" size="sm" onClick={handleBrowseClick} className="mt-2">
-                <Upload className="w-4 h-4 mr-2" /> Click to browse files
-              </Button>
+              <div className="flex gap-2 mt-2">
+                <Button variant="outline" size="sm" onClick={handleBrowseClick}>
+                  <Upload className="w-4 h-4 mr-2" /> Click to browse files
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => {
+                  // Test: process a dummy file
+                  const file = new File(['test content'], 'test-photo.png', { type: 'image/png' });
+                  processFiles([file]);
+                }}>
+                  Test Process
+                </Button>
+              </div>
             )}
           </div>
 
