@@ -93,7 +93,6 @@ const Index = () => {
             66% (8/12) when the aside is open; the aside takes 33% (4/12). */}
         <div className={aside ? 'grid grid-cols-1 lg:grid-cols-12 gap-6' : ''}>
           <div className={aside ? 'lg:col-span-8 space-y-6' : 'space-y-6'}>
-            <HeroSection stats={stats} />
             <Card className="glass-card overflow-hidden">
               <CardHeader className="border-b border-border/60 py-3 px-5">
                 <div className="flex items-center justify-end gap-2">
