@@ -108,7 +108,7 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
       {/* Dropzone Section */}
       <Card className="glass-card overflow-hidden border-amber-200/30 relative">
         <div className="absolute top-2 left-2 z-10 flex gap-1 bg-black/50 px-2 py-1 rounded-lg">
-          <Badge variant="outline" className="text-[10px] font-semibold text-amber-600">
+          <Badge variant="outline" className="text-[10px] font-semibold">
             AI Asset Intelligence
           </Badge>
         </div>
