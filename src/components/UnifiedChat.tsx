@@ -2485,7 +2485,7 @@ const [historyChecked, setHistoryChecked] = useState(false);
 
   return (
     <div className="relative overflow-visible">
-      <div className="pointer-events-auto fixed right-2 top-24 z-40 sm:absolute sm:right-6 sm:top-36 sm:z-30 w-[180px] sm:w-[320px] max-h-[300px] sm:max-h-[500px] overflow-y-auto">
+      <div className="pointer-events-auto fixed right-2 top-24 z-40 sm:absolute sm:right-6 sm:top-36 sm:z-30 w-[140px] sm:w-[280px] max-h-[260px] sm:max-h-[400px] overflow-y-auto">
         <TemplateGallery />
       </div>
       <Card className={`bg-card border-border/60 flex flex-col h-[500px] sm:h-[600px] ${className}`}>
