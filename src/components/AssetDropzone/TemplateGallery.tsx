@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useRef } from 'react';
-import { X, Download, Image, Video, FileText, Palette, Film, Layers, Bot, Globe, Cloud, Upload, CheckCircle, AlertCircle } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { X, Image, Palette, Layers, Cloud, CheckCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -8,6 +7,7 @@ import { assetProcessingService, type AssetGroup, type Template, type ProcessedA
 
 interface TemplateGalleryProps {
   onAssetGenerated?: (asset: any) => void;
+  onClose?: () => void;
 }
 
 interface DesignerSpecs {
@@ -18,7 +18,7 @@ interface DesignerSpecs {
   bleed?: number;
 }
 
-const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) => {
+const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated, onClose }) => {
   const [groups, setGroups] = useState<AssetGroup[]>(assetProcessingService.getGroups());
   const [selectedRepo, setSelectedRepo] = useState<string | null>(null);
   const [activeTemplate, setActiveTemplate] = useState<Template | null>(null);
@@ -107,23 +107,24 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
     <div className="flex flex-col gap-4 h-full">
       {/* Dropzone Section */}
       <Card className="glass-card overflow-hidden border-amber-200/30 relative">
-        <div className="absolute top-2 left-2 z-10 flex gap-1 bg-black/50 px-2 py-1 rounded-lg">
-          <Badge variant="outline" className="text-[10px] font-semibold">
-            AI Asset Intelligence
-          </Badge>
-        </div>
-        
-        <div className="flex items-center justify-between mb-3 p-3">
+        <div className="flex items-center justify-between gap-2 px-3 py-2">
           <CardTitle className="text-xs font-medium flex items-center gap-2">
             <Cloud className="w-4 h-4 text-amber-500" /> Magic Asset Dropzone
           </CardTitle>
-          <Button size="sm" onClick={handleBrowseClick} className="ml-2" disabled={isProcessing}>
-            {isProcessing ? 'Processing...' : 'Browse'}
-          </Button>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close asset dropzone"
+              className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         <div 
-          className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-all duration-200 ${
+          className={`m-3 border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-all duration-200 ${
             dropStatus === 'dragging' ? 'border-blue-500 bg-blue-50' : 
             dropStatus === 'processing' ? 'border-amber-500 bg-amber-50' :
             dropStatus === 'success' ? 'border-green-500 bg-green-50' :
@@ -144,8 +145,8 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
             onChange={handleFileSelect}
           />
           
-          <div className="flex flex-col items-center justify-center gap-4 p-4">
-            <div className={`w-16 h-16 rounded-lg flex items-center justify-center border-2 border-dashed transition-colors ${
+          <div className="flex flex-col items-center justify-center gap-3 p-2">
+            <div className={`w-12 h-12 rounded-lg flex items-center justify-center border-2 border-dashed transition-colors ${
               dropStatus === 'dragging' ? 'border-blue-500 bg-blue-100' :
               dropStatus === 'processing' ? 'border-amber-500 bg-amber-100' :
               dropStatus === 'success' ? 'border-green-500 bg-green-100' :
@@ -153,13 +154,13 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
               'border-amber-400 bg-amber-100'
             }`}>
               {isProcessing ? (
-                <div className="animate-spin rounded-full h-8 w-8 border-2 border-amber-300 border-t-2 border-r-2 border-amber-600"></div>
+                <div className="animate-spin rounded-full h-6 w-6 border-2 border-amber-300 border-t-2 border-r-2 border-amber-600"></div>
               ) : dropStatus === 'success' ? (
-                <CheckCircle className="w-8 h-8 text-green-600" />
+                <CheckCircle className="w-6 h-6 text-green-600" />
               ) : dropStatus === 'error' ? (
-                <AlertCircle className="w-8 h-8 text-red-600" />
+                <AlertCircle className="w-6 h-6 text-red-600" />
               ) : (
-                <Cloud className="w-8 h-8 text-amber-500" />
+                <Cloud className="w-6 h-6 text-amber-500" />
               )}
             </div>
             
@@ -173,15 +174,9 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
               </p>
               <p className="text-xs text-amber-600/70 mt-1">
                 {dropStatus === 'dragging' ? 'Release to upload' :
-                 'AI will group by project repo, generate templates & print-ready outputs'}
+                 'Click or drop files — AI groups them by repo and builds templates'}
               </p>
             </div>
-            
-            {!isProcessing && dropStatus !== 'dragging' && (
-              <Button variant="outline" size="sm" onClick={handleBrowseClick} className="mt-2">
-                <Upload className="w-4 h-4 mr-2" /> Click to browse files
-              </Button>
-            )}
           </div>
 
           {dropStatus === 'dragging' && (
@@ -219,7 +214,7 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
               <Layers className="w-4 h-4 text-amber-500" /> Templates by Project Repo
             </CardTitle>
             <Select onValueChange={setSelectedRepo}>
-              <SelectTrigger className="w-48 text-xs">
+              <SelectTrigger className="w-28 sm:w-36 text-xs">
                 <SelectValue placeholder="All repos" />
               </SelectTrigger>
               <SelectContent>

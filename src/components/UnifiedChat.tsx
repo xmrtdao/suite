@@ -13,7 +13,7 @@ import { ReasoningSteps, type ReasoningStep } from './ReasoningSteps';
 import { GitHubPATInput } from './GitHubContributorRegistration';
 import { mobilePermissionService } from '@/services/mobilePermissionService';
 import { formatTime } from '@/utils/dateFormatter';
-import { Send, Volume2, VolumeX, Trash2, Wifi, Users, Vote, Paperclip, Mic, MicOff, Video, VideoOff, Copy, Check, Zap } from 'lucide-react';
+import { Send, Volume2, VolumeX, Trash2, Wifi, Users, Vote, Paperclip, Mic, MicOff, Video, VideoOff, Copy, Check, Zap, ImagePlus } from 'lucide-react';
 import { DocViewer } from './DocViewer';
 import { FileText } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -588,6 +588,7 @@ const UnifiedChatInner: React.FC<UnifiedChatProps> = ({
   const [activeDocAudit, setActiveDocAudit] = useState<{text: string, audit: any} | null>(null);
 const [messages, setMessages] = useState<UnifiedMessage[]>([]);
 const [historyChecked, setHistoryChecked] = useState(false);
+  const [assetPanelOpen, setAssetPanelOpen] = useState(true);
   const [conversationSummaries, setConversationSummaries] = useState<Array<{ summaryText: string; messageCount: number; createdAt: Date }>>([]);
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [loadingMoreMessages, setLoadingMoreMessages] = useState(false);
@@ -2485,9 +2486,21 @@ const [historyChecked, setHistoryChecked] = useState(false);
 
   return (
     <div className="relative overflow-visible">
-      <div className="pointer-events-auto fixed right-2 top-24 z-40 sm:absolute sm:right-6 sm:top-36 sm:z-30 w-[140px] sm:w-[280px] max-h-[260px] sm:max-h-[400px] overflow-y-auto">
-        <TemplateGallery />
-      </div>
+      {assetPanelOpen ? (
+        <div className="pointer-events-auto fixed right-2 top-24 z-40 sm:absolute sm:right-6 sm:top-36 sm:z-30 w-[140px] sm:w-[280px] max-h-[260px] sm:max-h-[400px] overflow-y-auto">
+          <TemplateGallery onClose={() => setAssetPanelOpen(false)} />
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setAssetPanelOpen(true)}
+          aria-label="Open asset dropzone"
+          title="Open asset dropzone"
+          className="pointer-events-auto fixed right-2 top-24 z-40 sm:absolute sm:right-6 sm:top-36 sm:z-30 flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card/90 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <ImagePlus className="h-4 w-4" />
+        </button>
+      )}
       <Card className={`bg-card border-border/60 flex flex-col h-[500px] sm:h-[600px] ${className}`}>
       {/* Voice Intelligence Toggle */}
       {/* Voice Intelligence Toggle Removed */}
