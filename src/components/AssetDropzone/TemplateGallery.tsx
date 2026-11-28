@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { X, Download, Image, Video, FileText, Palette, Film, Layers, Bot, Globe, Cloud, Upload, CheckCircle, AlertCircle } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -107,9 +108,9 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onAssetGenerated }) =
       {/* Dropzone Section */}
       <Card className="glass-card overflow-hidden border-amber-200/30 relative">
         <div className="absolute top-2 left-2 z-10 flex gap-1 bg-black/50 px-2 py-1 rounded-lg">
-          <span className="text-[10px] font-bold text-amber-900 uppercase tracking-wider bg-amber-200 px-1.5 py-0.5 rounded">
+          <Badge variant="outline" className="text-[10px] font-semibold text-amber-600">
             AI Asset Intelligence
-          </span>
+          </Badge>
         </div>
         
         <div className="flex items-center justify-between mb-3 p-3">
